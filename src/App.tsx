@@ -10,6 +10,7 @@ import { LoginPage, RegisterPage } from "./pages/Auth";
 
 const TablePage = lazy(() => import("./pages/TablePage"));
 const CodePage = lazy(() => import("./pages/CodePage"));
+const RobotDemo = lazy(() => import("./pages/RobotDemo"));
 const RobotPage = lazy(() => import("./pages/RobotPage"));
 const ComparePage = lazy(() => import("./pages/ComparePage"));
 const TeamPage = lazy(() => import("./pages/TeamPage"));
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/setup" element={<Private><RobotPage setup /></Private>} />
           <Route path="/table" element={<Private><TablePage /></Private>} />
           <Route path="/code" element={<Private><CodePage /></Private>} />
+          <Route path="/robot-demo" element={<RobotDemo />} />
           <Route path="/robot" element={<Private><RobotPage /></Private>} />
           <Route path="/team" element={<Private><TeamPage /></Private>} />
           <Route path="/compare" element={<ComparePage />} />

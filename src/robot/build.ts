@@ -6,6 +6,7 @@
 // Robot frame: x = forward (mm), y = right (mm), z = up (mm, 0 = floor),
 // origin (x, y) = middle of the wheel axle.
 
+import { footprint } from "./bentBeams";
 import type { RobotProfile } from "../sim/robot";
 import { CATALOG_BY_ID, CatalogItem, partMass } from "./catalog";
 
@@ -17,6 +18,7 @@ export interface Part {
   id: string;
   kind: PartKind;
   catalogId?: string;
+  quarterTurns?: number; // clockwise in the top view for asymmetric beams
   x: number; // centre, forward
   y: number; // centre, right
   z?: number; // bottom height above the floor
@@ -154,7 +156,7 @@ export function buildStats(b: RobotBuild): BuildStats {
     ...f.wheels.map((w) => ({ x: 0, ...w })),
     ...f.motors,
     { x: b.casterX, y: 0, z: 0, len: 24, wid: 24, h: 16, mass: casterMass },
-    ...b.parts.map((p) => ({ x: p.x, y: p.y, z: partZ(p, b), len: p.len, wid: p.wid, h: partHeight(p), mass: massOfPart(p, b) })),
+    ...b.parts.map((p) => ({ x: p.x, y: p.y, z: partZ(p, b), ...footprint(p), h: partHeight(p), mass: massOfPart(p, b) })),
   ];
   // small counted parts sit spread over the structure: put them at its centroid
   let bulkMass = 0;

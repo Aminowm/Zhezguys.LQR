@@ -5,6 +5,7 @@
 // "kind" = the part can be placed in the 3D builder; without it the part is
 // counted in the parts list only (pins, axles, gears… are too small to place).
 
+import { BENT_BEAMS } from "./bentBeams";
 import type { PartKind } from "./build";
 
 export type Cat = "spike" | "beams" | "thin" | "frames" | "bricks" | "pins" | "axles" | "connectors" | "gears" | "wheels" | "other";
@@ -52,11 +53,11 @@ export const CATALOG: CatalogItem[] = [
   beam(11, "32525", 2.28),
   beam(13, "41239", 2.68),
   beam(15, "32278", 3.08),
-  { id: "bentL24", num: "32140", cat: "beams", en: "Technic Liftarm 2×4 L-Shape Thick", ru: "Балка Г-образная 2×4", mass: 0.87, kind: "beam", len: 32, wid: 16, h: 8 },
-  { id: "bentL35", num: "32526", cat: "beams", en: "Technic Liftarm 3×5 L-Shape Thick", ru: "Балка Г-образная 3×5", mass: 1.33, kind: "beam", len: 40, wid: 24, h: 8 },
-  { id: "bent7", num: "32348", cat: "beams", en: "Technic Liftarm 1×7 Bent (4-4)", ru: "Балка 1×7 изогнутая (4-4)", mass: 1.47, kind: "beam", len: 48, wid: 24, h: 8 },
-  { id: "bent9a", num: "6629", cat: "beams", en: "Technic Liftarm 1×9 Bent (6-4)", ru: "Балка 1×9 изогнутая (6-4)", mass: 1.85, kind: "beam", len: 56, wid: 24, h: 8 },
-  { id: "bent9b", num: "32271", cat: "beams", en: "Technic Liftarm 1×9 Bent (7-3)", ru: "Балка 1×9 изогнутая (7-3)", mass: 1.85, kind: "beam", len: 56, wid: 24, h: 8 },
+  { id: "bentL24", num: "32140", cat: "beams", en: "Technic Liftarm 2×4 L-Shape Thick", ru: "Балка Г-образная 2×4", mass: 0.87, kind: "beam", len: BENT_BEAMS.bentL24.len, wid: BENT_BEAMS.bentL24.wid, h: 8 },
+  { id: "bentL35", num: "32526", cat: "beams", en: "Technic Liftarm 3×5 L-Shape Thick", ru: "Балка Г-образная 3×5", mass: 1.33, kind: "beam", len: BENT_BEAMS.bentL35.len, wid: BENT_BEAMS.bentL35.wid, h: 8 },
+  { id: "bent7", num: "32348", cat: "beams", en: "Technic Liftarm 1×7 Bent (4-4)", ru: "Балка 1×7 изогнутая (4-4)", mass: 1.47, kind: "beam", len: BENT_BEAMS.bent7.len, wid: BENT_BEAMS.bent7.wid, h: 8 },
+  { id: "bent9a", num: "6629", cat: "beams", en: "Technic Liftarm 1×9 Bent (6-4)", ru: "Балка 1×9 изогнутая (6-4)", mass: 1.85, kind: "beam", len: BENT_BEAMS.bent9a.len, wid: BENT_BEAMS.bent9a.wid, h: 8 },
+  { id: "bent9b", num: "32271", cat: "beams", en: "Technic Liftarm 1×9 Bent (7-3)", ru: "Балка 1×9 изогнутая (7-3)", mass: 1.85, kind: "beam", len: BENT_BEAMS.bent9b.len, wid: BENT_BEAMS.bent9b.wid, h: 8 },
 
   // thin liftarms
   { id: "thin2", num: "41677", cat: "thin", en: "Technic Liftarm 1×2 Thin", ru: "Балка 1×2 тонкая", mass: 0.2, kind: "beam", len: 16, wid: 8, h: 4 },

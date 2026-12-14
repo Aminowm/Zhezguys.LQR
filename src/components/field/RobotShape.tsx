@@ -1,5 +1,7 @@
 import type { ReactElement as JSXEl } from "react";
 import type { RobotProfile } from "../../sim/robot";
+import { BentGlyph } from "../builder/BentGlyph";
+import { bentProfile, turns } from "../../robot/bentBeams";
 import { buildStats, fixedParts, wheelWidth } from "../../robot/build";
 
 interface Props {
@@ -55,6 +57,12 @@ export default function RobotShape({ x, y, heading, profile, color, label, opaci
           .map((p) => {
             const fill =
               p.kind === "frame" ? color : p.kind === "attachment" ? "#f59e0b" : p.kind === "beam" ? "#3aa7e8" : p.kind === "brick" ? "#f2c230" : p.kind === "openFrame" ? "#e9edf6" : "#f5f6fa";
+            const shape = bentProfile(p);
+            if (shape) return (
+              <g key={p.id} transform={`translate(${p.x} ${p.y}) rotate(90)`}>
+                <BentGlyph shape={shape} color={p.color ?? fill} rotation={turns(p)} />
+              </g>
+            );
             const op = p.kind === "frame" ? 0.22 : p.kind === "attachment" ? 0.55 : p.kind === "openFrame" ? 0.6 : 1;
             return (
               <g key={p.id}>

@@ -84,6 +84,7 @@ export default function Landing() {
           <p className="ed-lead">{t("landing.lead")}</p>
           <div className="row wrap" style={{ marginTop: 22, gap: 10 }}>
             <Link to="/register" className="btn primary lg">{t("landing.ctaRegister")} <ArrowUpRight size={18} /></Link>
+            <Link to="/robot-demo" className="btn lg"><Box size={18} /> {t("builder.demo")}</Link>
             <Link to="/compare" className="btn lg">{t("landing.ctaCompare")} <GitCompareArrows size={18} /></Link>
           </div>
           <div className="row wrap small" style={{ marginTop: 26, gap: 18, color: "var(--muted)" }}>
