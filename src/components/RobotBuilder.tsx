@@ -7,6 +7,8 @@ import { useApp } from "../state/app";
 import {
   buildStats, fixedParts, massOfPart, newPart, Part, PartKind, PART_SPECS, RobotBuild, TEMPLATES, wheelWidth, partId, partZ,
 } from "../robot/build";
+import { bentProfile, turns, rotatePart } from "../robot/bentBeams";
+import { BentGlyph } from "./builder/BentGlyph";
 import { CATALOG_BY_ID } from "../robot/catalog";
 import CatalogPanel, { useItemName } from "./builder/CatalogPanel";
 import NumInput from "./ui/NumInput";
@@ -147,25 +149,32 @@ function TopView({ b, onChange, sel, setSel }: { b: RobotBuild; onChange(b: Robo
       <line x1={VB.x} x2={VB.x + VB.w} y1="0" y2="0" stroke="var(--border-strong)" strokeDasharray="6 6" />
       <line y1={VB.y} y2={VB.y + VB.h} x1="0" x2="0" stroke="var(--border-strong)" strokeDasharray="6 6" />
       <text x="0" y={VB.y + 18} textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--muted)">▲ {t("builder.front")}</text>
-      {sorted.map((p) => (
-        <g
-          key={p.id}
-          transform={`translate(${p.y} ${-p.x})`}
-          style={{ cursor: "grab" }}
-          onPointerDown={(e) => {
-            setSel(p.id);
-            const r = toRobot(e);
-            start({ kind: "part", id: p.id, dx: r.x - p.x, dy: r.y - p.y })(e);
-          }}
-        >
-          <PartGlyph kind={p.kind} len={p.len} wid={p.wid} selected={p.id === sel} thin={(p.h ?? 8) <= 4.5} />
-        </g>
-      ))}
       {fixed.motors.map((m, i) => (
         <g key={"dm" + i} transform={`translate(${m.y} ${-m.x})`} style={{ pointerEvents: "none" }}>
           <PartGlyph kind={b.driveMotor === "large" ? "motorL" : "motorM"} len={m.len} wid={m.wid} />
         </g>
       ))}
+      {sorted.map((p) => {
+        const shape = bentProfile(p);
+        return (
+          <g
+            key={p.id}
+            transform={`translate(${p.y} ${-p.x})`}
+            style={{ cursor: "grab" }}
+            onPointerDown={(e) => {
+              setSel(p.id);
+              const r = toRobot(e);
+              start({ kind: "part", id: p.id, dx: r.x - p.x, dy: r.y - p.y })(e);
+            }}
+          >
+            {shape ? (
+              <BentGlyph shape={shape} rotation={turns(p)} selected={p.id === sel} color={partColor(p)} />
+            ) : (
+              <PartGlyph kind={p.kind} len={p.len} wid={p.wid} selected={p.id === sel} thin={(p.h ?? 8) <= 4.5} />
+            )}
+          </g>
+        );
+      })}
       {fixed.wheels.map((w, i) => (
         <g key={"w" + i} transform={`translate(${w.y} 0)`} style={{ cursor: "ew-resize" }} onPointerDown={start({ kind: "wheel" })}>
           <rect x={-ww / 2} y={-w.len / 2} width={ww} height={w.len} rx="6" fill="#1c2030" />
@@ -184,10 +193,10 @@ function TopView({ b, onChange, sel, setSel }: { b: RobotBuild; onChange(b: Robo
         <line x1={-b.axleTrackMm / 2} x2={b.axleTrackMm / 2} y1={b.wheelDiameterMm / 2 + 14} y2={b.wheelDiameterMm / 2 + 14} stroke="var(--ink-2)" strokeWidth="1.5" />
         <text x="0" y={b.wheelDiameterMm / 2 + 30} textAnchor="middle" fontSize="12" fill="var(--ink-2)" className="num">{b.axleTrackMm} mm</text>
       </g>
-      <g transform={`translate(${stats.com.y} ${-stats.com.x})`} style={{ pointerEvents: "none" }}>
+      {!selected && <g transform={`translate(${stats.com.y} ${-stats.com.x})`} style={{ pointerEvents: "none" }}>
         <circle r="9" fill="var(--surface)" stroke="var(--ink)" strokeWidth="2" />
         <path d="M0,-9 A9,9 0 0 1 9,0 L0,0 Z M0,9 A9,9 0 0 1 -9,0 L0,0 Z" fill="var(--ink)" />
-      </g>
+      </g>}
     </svg>
   );
 }
@@ -204,6 +213,8 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
   const theme = useApp((s) => s.theme);
   const dark = theme === "dark" || (theme === "system" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   const [view, setView] = useState<"3d" | "top">("3d");
+  const stage = useRef<HTMLDivElement>(null);
+  const [moving, setMoving] = useState(false);
   const [tab, setTab] = useState<"parts" | "settings">("parts");
   const [sel, setSel] = useState<string | null>(null);
   const stats = useMemo(() => buildStats(b), [b]);
@@ -213,7 +224,7 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
-      if (!selected || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!selected || (view === "3d" && !moving) || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       const step = e.shiftKey ? 16 : 4;
       const z = partZ(selected, b);
       if (e.key === "Delete" || e.key === "Backspace") {
@@ -225,7 +236,7 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
       else if (e.key === "ArrowRight") setPart(selected.id, { y: selected.y + step });
       else if (e.key === "PageUp" || e.key === "+") setPart(selected.id, { z: z + 8 });
       else if (e.key === "PageDown" || e.key === "-") setPart(selected.id, { z: Math.max(0, z - 8) });
-      else if (e.key.toLowerCase() === "r") setPart(selected.id, { len: selected.wid, wid: selected.len });
+      else if (e.key.toLowerCase() === "r") setPart(selected.id, rotatePart(selected));
       else return;
       e.preventDefault();
     };
@@ -267,15 +278,15 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
             ))}
           </div>
         </div>
-        <div className="builder-stage">
+        <div ref={stage} className="builder-stage">
           {view === "3d" ? (
             <Suspense fallback={<div className="stage-loading"><Loader2 className="spin" size={22} /></div>}>
-              <Robot3D value={b} onChange={onChange} selected={sel} onSelect={setSel} dark={dark} />
+              <Robot3D value={b} onChange={onChange} selected={sel} onSelect={setSel} dark={dark} moving={moving} setMoving={setMoving} selectedName={selName} />
             </Suspense>
           ) : (
             <TopView b={b} onChange={onChange} sel={sel} setSel={setSel} />
           )}
-          <div className="stage-hint tiny"><Move size={13} /> {view === "3d" ? t("builder.hint3d") : t("builder.dragHint")}</div>
+          {view === "top" && <div className="stage-hint tiny"><Move size={13} /> {t("builder.dragHint")}</div>}
         </div>
 
         <AnimatePresence mode="wait">
@@ -290,7 +301,7 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
                   <button type="button" className="icon-btn sm round" title={t("builder.layerDown")} aria-label={t("builder.layerDown")} onClick={() => setPart(selected.id, { z: Math.max(0, partZ(selected, b) - 8) })}><ArrowDown size={16} /></button>
                   <span className="num small" title={t("builder.height")} style={{ minWidth: 52, textAlign: "center" }}>z {Math.round(partZ(selected, b))}</span>
                   <button type="button" className="icon-btn sm round" title={t("builder.layerUp")} aria-label={t("builder.layerUp")} onClick={() => setPart(selected.id, { z: partZ(selected, b) + 8 })}><ArrowUp size={16} /></button>
-                  <button type="button" className="icon-btn sm round" title={t("builder.rotate")} aria-label={t("builder.rotate")} onClick={() => setPart(selected.id, { len: selected.wid, wid: selected.len })}><RotateCw size={16} /></button>
+                  <button type="button" className="icon-btn sm round" title={t("builder.rotate")} aria-label={t("builder.rotate")} onClick={() => setPart(selected.id, rotatePart(selected))}><RotateCw size={16} /></button>
                   <button type="button" className="icon-btn sm round" title={t("builder.duplicate")} aria-label={t("builder.duplicate")} onClick={() => { const c = { ...selected, id: partId(), y: selected.y + 16 }; onChange({ ...b, parts: [...b.parts, c] }); setSel(c.id); }}><Copy size={16} /></button>
                   <button type="button" className="icon-btn sm round" title={t("common.delete")} aria-label={t("common.delete")} onClick={() => { onChange({ ...b, parts: b.parts.filter((p) => p.id !== selected.id) }); setSel(null); }}><Trash2 size={16} /></button>
                 </div>
@@ -374,7 +385,10 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
             <button type="button" role="tab" aria-selected={tab === "settings"} aria-pressed={tab === "settings"} onClick={() => setTab("settings")}><SlidersHorizontal size={15} /> {t("builder.tabSettings")}</button>
           </div>
           {tab === "parts" ? (
-            <CatalogPanel value={b} onChange={onChange} onSelect={(id) => setSel(id)} />
+            <CatalogPanel value={b} onChange={onChange} onSelect={(id) => {
+              setSel(id);
+              stage.current?.scrollIntoView({ block: "nearest" });
+            }} />
           ) : (
             <div className="stack" style={{ gap: 12 }}>
               <div className="grid-2" style={{ gap: 10 }}>

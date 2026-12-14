@@ -1785,6 +1785,7 @@ table.data th.num {
   min-width: 0;
 }
 .builder-stage {
+  scroll-margin-block: 76px 12px;
   position: relative;
   height: min(62vh, 560px);
   min-height: 380px;
@@ -1793,6 +1794,152 @@ table.data th.num {
   border: 1px solid var(--border);
   background: var(--stage);
   box-shadow: inset 0 0 60px -20px rgba(var(--cyan-rgb), 0.35);
+}
+.robot-viewer[open] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: var(--ink);
+  background: var(--stage);
+  container-type: inline-size;
+  overflow: hidden;
+}
+.robot-viewer:modal {
+  position: fixed;
+  max-width: none;
+  max-height: none;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+body:has(.robot-viewer:modal) {
+  overflow: hidden;
+}
+.viewer-tools, .viewer-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.viewer-tools .seg {
+  flex-wrap: nowrap;
+}
+.viewer-tools .seg button {
+  padding: 9px 10px;
+}
+.viewer-angle, .viewer-zoom {
+  background: color-mix(in srgb, var(--surface-solid) 90%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  box-shadow: var(--shadow-1);
+}
+.viewer-angle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  color: var(--ink-2);
+}
+.viewer-angle svg {
+  position: absolute;
+  pointer-events: none;
+  left: 10px;
+  color: var(--primary);
+}
+.viewer-angle svg:last-child {
+  left: auto;
+  right: 8px;
+}
+.viewer-angle select {
+  color: inherit;
+  appearance: none;
+  background: transparent;
+  padding: 0 26px 0 32px;
+  cursor: pointer;
+  border: 0;
+  font: 600 0.8rem var(--mono);
+  height: 38px;
+}
+.viewer-angle option {
+  background: var(--surface-solid);
+}
+.viewer-scene {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  cursor: grab;
+}
+.viewer-scene:active {
+  cursor: grabbing;
+}
+.viewer-scene[data-moving=true] {
+  cursor: move;
+}
+.viewer-zoom {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px;
+  cursor: auto;
+}
+.robot-viewer .icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.viewer-info {
+  min-height: 64px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 0.87rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.viewer-info strong {
+  color: var(--ink);
+}
+.viewer-info .btn {
+  flex-shrink: 0;
+}
+@container (max-width: 465px) {
+  .viewer-tools, .viewer-info {
+    padding: 7px;
+    gap: 4px;
+  }
+  .viewer-tools .seg button {
+    padding: 9px 6px;
+    font-size: 0.75rem;
+  }
+  .viewer-tools .seg svg, .viewer-angle svg:first-child {
+    display: none;
+  }
+  .viewer-angle select {
+    padding-left: 8px;
+    font-size: 0.74rem;
+    max-width: 30cqw;
+  }
+  .viewer-zoom {
+    top: auto;
+    bottom: 6px;
+    right: 50%;
+    flex-direction: row;
+    transform: translateX(50%);
+  }
+  .viewer-scene {
+    padding-bottom: 50px;
+  }
+  .viewer-info .small, .viewer-info strong, .viewer-info .btn {
+    font-size: 0.76rem;
+  }
 }
 .stage-loading {
   height: 100%;
@@ -1858,6 +2005,19 @@ table.data th.num {
   gap: 2px;
   max-height: 260px;
   overflow-y: auto;
+}
+.bom-select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  text-align: left;
+  color: var(--primary);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.bom-select:hover {
+  text-decoration: underline;
 }
 .bom-row {
   display: flex;
@@ -1935,7 +2095,7 @@ table.data th.num {
 }
 @media (max-width: 980px) {
   .builder {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

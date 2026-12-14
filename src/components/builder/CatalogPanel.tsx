@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { Search, Plus, Minus, Check, Package } from "lucide-react";
 import { useLang, useT, DictKey } from "../../i18n";
 import { CATALOG_BY_ID, CATS, Cat, CatalogItem, partMass, searchCatalog } from "../../robot/catalog";
-import { massOfPart, newPartFromCatalog, RobotBuild } from "../../robot/build";
+import { driveMotorSpec, massOfPart, newPartFromCatalog, partHeight, partZ, RobotBuild, wheelWidth } from "../../robot/build";
+import { bentProfile, footprint } from "../../robot/bentBeams";
+import { BentGlyph } from "./BentGlyph";
 import NumInput from "../ui/NumInput";
 
 const fmtG = (g: number) => (g >= 10 ? g.toFixed(0) : g >= 1 ? g.toFixed(1) : g.toFixed(2));
@@ -28,6 +30,20 @@ export default function CatalogPanel({ value: b, onChange, onSelect }: { value: 
     if (c.kind) {
       const z = c.kind === "colorSensor" || c.kind === "distanceSensor" || c.kind === "forceSensor" ? 6 : undefined;
       const p = newPartFromCatalog(c, 48 + (b.parts.length % 4) * 8, ((b.parts.length % 3) - 1) * 24, z);
+      // Keep a new liftarm visible above the other parts at its insertion point.
+      if (p.kind === "beam") {
+        p.x = 0;
+        p.y = 0;
+        const overWheel = p.wid + wheelWidth(b.wheelDiameterMm) > b.axleTrackMm;
+        let top = overWheel ? b.wheelDiameterMm : (b.wheelDiameterMm + driveMotorSpec(b).h) / 2;
+        for (const other of b.parts) {
+          const { len, wid } = footprint(other);
+          if (2 * Math.abs(other.x) < len + p.len && 2 * Math.abs(other.y) < wid + p.wid) {
+            top = Math.max(top, partZ(other, b) + partHeight(other));
+          }
+        }
+        p.z = Math.min(300, Math.ceil(top / 8) * 8);
+      }
       onChange({ ...b, parts: [...b.parts, p] });
       onSelect(p.id);
       return;
@@ -49,7 +65,7 @@ export default function CatalogPanel({ value: b, onChange, onSelect }: { value: 
 
   // "In the robot": placed parts grouped by catalog id + counted small parts
   const placedGroups = useMemo(() => {
-    const m = new Map<string, { key: string; label: string; num: string; n: number; mass: number; catalogId?: string; partId?: string; own?: boolean }>();
+    const m = new Map<string, { key: string; label: string; num: string; n: number; mass: number; catalogId?: string; partId: string; own?: boolean }>();
     for (const p of b.parts) {
       const own = p.kind === "attachment" || !p.catalogId;
       const c = p.catalogId ? CATALOG_BY_ID[p.catalogId] : undefined;
@@ -78,6 +94,7 @@ export default function CatalogPanel({ value: b, onChange, onSelect }: { value: 
       <div className="catalog-list" role="list">
         {items.length === 0 && <p className="small muted" style={{ padding: 8 }}>{t("builder.noResults")}</p>}
         {items.map((c) => {
+          const shape = c.kind && bentProfile({ kind: c.kind, catalogId: c.id });
           const qty = bulk[c.id] ?? 0;
           const inUse = c.wheelD ? b.wheelId === c.id : false;
           return (
@@ -89,6 +106,11 @@ export default function CatalogPanel({ value: b, onChange, onSelect }: { value: 
                   {!c.kind && !c.wheelD ? ` · ${t("builder.counted")}` : ""}
                 </div>
               </div>
+              {shape && (
+                <svg width="56" height="34" viewBox="-35 -18 70 36" aria-hidden="true">
+                  <BentGlyph shape={shape} rotation={3} color="var(--primary)" />
+                </svg>
+              )}
               {qty > 0 && <span className="pill num">×{qty}</span>}
               <button
                 type="button"
@@ -108,7 +130,9 @@ export default function CatalogPanel({ value: b, onChange, onSelect }: { value: 
       <div className="bom">
         {placedGroups.map((g) => (
           <div key={g.key} className="bom-row">
-            <span className="catalog-name" style={{ flex: 1 }}>{g.label}{g.num && <span className="tiny muted"> #{g.num}</span>}</span>
+            <button type="button" className="catalog-name bom-select" onClick={() => onSelect(g.partId)}>
+              {g.label}{g.num && <span className="tiny muted"> #{g.num}</span>}
+            </button>
             <span className="num small">×{g.n}</span>
             {g.own ? (
               <span className="unit-input" style={{ width: 84 }} title={t("builder.mass")}>
